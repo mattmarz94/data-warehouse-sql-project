@@ -13,7 +13,6 @@ How to use:
 */
 
 -- silver.crm_cust_info
-
 -- Row count. Expect 18,484.
 select count(*) from silver.crm_cust_info;
 
@@ -36,7 +35,6 @@ select distinct cst_gndr from silver.crm_cust_info;
 select distinct cst_marital_status from silver.crm_cust_info;
 
 -- silver.crm_prd_info
-
 -- Row count. Expect 397.
 select count(*) from silver.crm_prd_info;
 
@@ -73,7 +71,6 @@ where not exists (
 
 
 -- silver.crm_sales_details
-
 -- Row count. Expect 60,398 (same as bronze, no rows removed).
 select count(*) from silver.crm_sales_details;
 
@@ -107,7 +104,6 @@ where sls_sales != sls_quantity * sls_price
 
 
 -- silver.erp_cust_az12
-
 -- Row count. Expect 18,484.
 select count(*) from silver.erp_cust_az12;
 
@@ -128,7 +124,6 @@ select distinct gen from silver.erp_cust_az12;
 
 
 -- silver.erp_loc_a101
-
 -- Row count. Expect 18,484.
 select count(*) from silver.erp_loc_a101;
 
@@ -145,7 +140,6 @@ from silver.erp_loc_a101
 order by cntry;
 
 -- silver.erp_px_cat_g1v2
-
 -- Row count. Expect 37.
 select count(*) from silver.erp_px_cat_g1v2;
 
