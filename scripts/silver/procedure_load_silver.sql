@@ -8,11 +8,29 @@ delimiter $$
 create procedure silver.load_silver()
 begin
     -- local variables for logging (declare must come first)
-    declare v_start datetime(6);
-    declare v_end   datetime(6);
-    declare v_rows  int;
+	declare v_table  varchar(50);
+    declare v_start  datetime(6);
+    declare v_end    datetime(6);
+    declare v_rows   int;
+    declare v_error  text;
+
+    -- Error handler: log the failure, then re-raise the error
+    declare exit handler for sqlexception
+    begin
+        get diagnostics condition 1 v_error = message_text;
+
+        insert into silver.load_log
+            (table_name, rows_loaded, started_at, finished_at, seconds, status, error_message)
+        values
+            (v_table, null, v_start, now(6),
+             timestampdiff(microsecond, v_start, now(6)) / 1000000,
+             'failed', left(v_error, 500));
+
+        resignal;
+    end;
     
 	 -- crm_cust_info
+	set v_table = 'crm_cust_info';
     set v_start = now(6);
 
     truncate table silver.crm_cust_info;
@@ -57,9 +75,11 @@ begin
             timestampdiff(microsecond, v_start, v_end) / 1000000);
 
 	-- truncating silver table to then insert the crm_prd_info data into the table
+    set v_table = 'crm_prd_info';
     set v_start = now(6);
     
 	truncate table silver.crm_prd_info;
+    
 	insert into silver.crm_prd_info (
 		prd_id,
 		cat_id,
@@ -70,7 +90,6 @@ begin
 		prd_start_dt,
 		prd_end_dt
 	)
-
 	select
 		prd_id,
 		replace(substring(prd_key, 1, 5), '-', '_') as cat_id,
@@ -98,9 +117,11 @@ begin
             timestampdiff(microsecond, v_start, v_end) / 1000000);
 
 	-- truncating silver table to then insert the crm_sales_details data into the table
+    set v_table = 'crm_sales_details';
     set v_start = now(6);
     
 	truncate table silver.crm_sales_details;
+    
 	insert into silver.crm_sales_details(
 		sls_ord_num,
 		sls_prd_key,
@@ -149,9 +170,11 @@ begin
             timestampdiff(microsecond, v_start, v_end) / 1000000);
 
 	-- truncating silver table to then insert the erp_cust_az12 data into the table
+    set v_table = 'erp_cust_az12';
     set v_start = now(6);
     
 	truncate table silver.erp_cust_az12;
+    
 	insert into silver.erp_cust_az12 (cid, bdate, gen)
 	select
 		case
@@ -177,6 +200,7 @@ begin
             timestampdiff(microsecond, v_start, v_end) / 1000000);
 
 	-- Inserting data the erp_loc_a101 into the silver database
+    set v_table = 'erp_loc_a101';
     set v_start = now(6);
     
 	truncate table silver.erp_loc_a101;
@@ -199,6 +223,7 @@ begin
             timestampdiff(microsecond, v_start, v_end) / 1000000);
 		
 	-- erp_px_cat_g1v2
+    set v_table = 'erp_px_cat_g1v2';
 	set v_start = now(6);
 
     truncate table silver.erp_px_cat_g1v2;

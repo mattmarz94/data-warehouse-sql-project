@@ -7,6 +7,11 @@ create table if not exists silver.load_log (
     rows_loaded  int,
     started_at   datetime(6),
     finished_at  datetime(6),
-    seconds      decimal(10,3)
+    seconds      decimal(10,3),
+    status       varchar(20)  default 'success',
+    error_message varchar(500)
 );
 
+alter table silver.load_log
+    add column status        varchar(20)  default 'success',
+    add column error_message varchar(500);
