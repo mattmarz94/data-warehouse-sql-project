@@ -5,9 +5,17 @@ drop procedure if exists silver.load_silver;
 
 delimiter $$
 
-create procedure silver.load_procedure()
+create procedure silver.load_silver()
 begin
-	truncate table silver.crm_cust_info;
+    -- local variables for logging (declare must come first)
+    declare v_start datetime(6);
+    declare v_end   datetime(6);
+    declare v_rows  int;
+    
+	 -- crm_cust_info
+    set v_start = now(6);
+
+    truncate table silver.crm_cust_info;
 	insert into silver.crm_cust_info (
 		cst_id,
 		cst_key,
@@ -40,8 +48,17 @@ begin
 		where cst_id is not null
 	) as numbered
 	where flag_last = 1;
+    
+    set v_rows = row_count();
+    set v_end  = now(6);
+
+    insert into silver.load_log (table_name, rows_loaded, started_at, finished_at, seconds)
+    values ('crm_cust_info', v_rows, v_start, v_end,
+            timestampdiff(microsecond, v_start, v_end) / 1000000);
 
 	-- truncating silver table to then insert the crm_prd_info data into the table
+    set v_start = now(6);
+    
 	truncate table silver.crm_prd_info;
 	insert into silver.crm_prd_info (
 		prd_id,
@@ -72,8 +89,17 @@ begin
 			lead(prd_start_dt) over (partition by prd_key order by prd_start_dt) - interval 1 day
 		as date) as prd_end_dt
 	from bronze.crm_prd_info;
+    
+    set v_rows = row_count();
+    set v_end  = now(6);
+
+    insert into silver.load_log (table_name, rows_loaded, started_at, finished_at, seconds)
+    values ('crm_prd_info', v_rows, v_start, v_end,
+            timestampdiff(microsecond, v_start, v_end) / 1000000);
 
 	-- truncating silver table to then insert the crm_sales_details data into the table
+    set v_start = now(6);
+    
 	truncate table silver.crm_sales_details;
 	insert into silver.crm_sales_details(
 		sls_ord_num,
@@ -114,8 +140,17 @@ begin
 			else sls_price
 		end as sls_price
 	from bronze.crm_sales_details;
+    
+    set v_rows = row_count();
+    set v_end  = now(6);
+
+    insert into silver.load_log (table_name, rows_loaded, started_at, finished_at, seconds)
+    values ('crm_sales_details', v_rows, v_start, v_end,
+            timestampdiff(microsecond, v_start, v_end) / 1000000);
 
 	-- truncating silver table to then insert the erp_cust_az12 data into the table
+    set v_start = now(6);
+    
 	truncate table silver.erp_cust_az12;
 	insert into silver.erp_cust_az12 (cid, bdate, gen)
 	select
@@ -133,9 +168,18 @@ begin
 			else 'n/a'
 		end as gen
 	from bronze.erp_cust_az12;
+    
+    set v_rows = row_count();
+    set v_end  = now(6);
+
+    insert into silver.load_log (table_name, rows_loaded, started_at, finished_at, seconds)
+    values ('erp_cust_az12', v_rows, v_start, v_end,
+            timestampdiff(microsecond, v_start, v_end) / 1000000);
 
 	-- Inserting data the erp_loc_a101 into the silver database
-	truncate silver.erp_loc_a101;
+    set v_start = now(6);
+    
+	truncate table silver.erp_loc_a101;
 	insert into silver.erp_loc_a101 (cid, cntry)
 	select
 		replace(cid, '-', '') as cid,
@@ -146,18 +190,33 @@ begin
 			else trim(cntry)
 		end as cntry
 	from bronze.erp_loc_a101;
+    
+    set v_rows = row_count();
+    set v_end  = now(6);
 
-	truncate silver.erp_px_cat_g1v2;
+    insert into silver.load_log (table_name, rows_loaded, started_at, finished_at, seconds)
+    values ('erp_loc_a101', v_rows, v_start, v_end,
+            timestampdiff(microsecond, v_start, v_end) / 1000000);
+		
+	-- erp_px_cat_g1v2
+	set v_start = now(6);
 
-	insert into silver.erp_px_cat_g1v2 (id, cat, subcat, maintenance)
-	select 
-		id,
-		cat,
-		subcat,
-		maintenance
-	from bronze.erp_px_cat_g1v2;
+    truncate table silver.erp_px_cat_g1v2;
+
+    insert into silver.erp_px_cat_g1v2 (id, cat, subcat, maintenance)
+    select id, cat, subcat, maintenance
+    from bronze.erp_px_cat_g1v2;
+
+    set v_rows = row_count();
+    set v_end  = now(6);
+
+    insert into silver.load_log (table_name, rows_loaded, started_at, finished_at, seconds)
+    values ('erp_px_cat_g1v2', v_rows, v_start, v_end,
+            timestampdiff(microsecond, v_start, v_end) / 1000000);
 end $$
 
 delimiter ;
 
 call silver.load_silver();
+
+select * from silver.load_log order by log_id desc limit 6;
