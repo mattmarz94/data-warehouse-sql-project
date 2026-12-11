@@ -1,3 +1,54 @@
+/*
+Load Silver Layer
+
+Purpose:
+    Rebuilds all six silver tables from bronze. Each table is truncated,
+    then reloaded with cleaned and standardized data.
+
+    Run order does not matter: every section reads from bronze only.
+
+WARNING:
+    Truncates all six silver tables before reloading them.
+    Bronze must be loaded first (scripts/bronze/load_bronze.py).
+*/
+
+-- crm_cust_info insert the crm_cust_info data into the table
+
+truncate table silver.crm_cust_info;
+
+insert into silver.crm_cust_info (
+    cst_id,
+    cst_key,
+    cst_firstname,
+    cst_lastname,
+    cst_marital_status,
+    cst_gndr,
+    cst_create_date
+)
+select
+    cst_id,
+    cst_key,
+    trim(cst_firstname) as cst_firstname,
+    trim(cst_lastname)  as cst_lastname,
+    case
+        when upper(trim(cst_marital_status)) = 'S' then 'Single'
+        when upper(trim(cst_marital_status)) = 'M' then 'Married'
+        else 'n/a'
+    end as cst_marital_status,
+    case
+        when upper(trim(cst_gndr)) = 'F' then 'Female'
+        when upper(trim(cst_gndr)) = 'M' then 'Male'
+        else 'n/a'
+    end as cst_gndr,
+    cst_create_date
+from (
+    select *,
+           row_number() over (partition by cst_id order by cst_create_date desc) as flag_last
+    from bronze.crm_cust_info
+    where cst_id is not null
+) as numbered
+where flag_last = 1;
+
 -- truncating silver table to then insert the crm_prd_info data into the table
 truncate table silver.crm_prd_info;
 
@@ -19,10 +70,10 @@ select
 	trim(prd_nm) as prd_nm,
 	coalesce(prd_cost, 0) as prd_cost,
 	case upper(trim(prd_line)) 
-		when "M" then "Mountain"
-		when "R" then "Road"
-		when "S" then "Other Sales"
-		when "T" then "Touring"
+		when 'M' then 'Mountain'
+		when 'R' then 'Road'
+		when 'S' then 'Other Sales'
+		when 'T' then 'Touring'
 		else 'n/a'
 	end as prd_line,
 	cast(prd_start_dt as date) as prd_start_dt,
@@ -110,7 +161,15 @@ select
 	end as cntry
 from bronze.erp_loc_a101;
 
+truncate silver.erp_px_cat_g1v2;
 
+insert into silver.erp_px_cat_g1v2 (id, cat, subcat, maintenance)
+select 
+	id,
+    cat,
+    subcat,
+    maintenance
+from bronze.erp_px_cat_g1v2;
 
 
 
