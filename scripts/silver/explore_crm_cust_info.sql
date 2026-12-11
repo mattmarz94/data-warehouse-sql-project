@@ -39,26 +39,6 @@ from bronze.crm_cust_info
 where cst_gndr != TRIM(cst_gndr); -- TRIM() removes spaces from both ends. If a value changes when trimmed,
 										  -- it had extra spaces, so this query lists every first name that needs cleaning
 
--- Quality Check... Data Standardization & Consistency
-select distinct cst_gndr
-from bronze.crm_cust_info;
-
-SELECT DISTINCT cst_marital_status
-FROM bronze.crm_cust_info;
-
-select * from bronze.crm_cust_info;
-
-truncate table silver.crm_cust_info;
-
-insert into silver.crm_cust_info (
-    cst_id,
-    cst_key,
-    cst_firstname,
-    cst_lastname,
-    cst_marital_status,
-    cst_gndr,
-    cst_create_date
-)
 select
 	cst_id,
 	cst_key,
@@ -85,27 +65,6 @@ from(
 	where cst_id = 29466 is not null
 ) as numbered
 where flag_last = 1;
-
--- Searching for duplicates or missing IDs
-select cst_id, count(*)
-from silver.crm_cust_info
-group by cst_id
-having count(*) > 1 or cst_id is null;
-
--- checking fro unwanted spaces in names
-select cst_firstname, cst_lastname
-from silver.crm_cust_info
-where cst_firstname != trim(cst_firstname)
-	or cst_lastname != trim(cst_lastname);
-
--- Gender values: expect only Female, Male, n/a
-SELECT DISTINCT cst_gndr FROM silver.crm_cust_info;
-
--- Marital status values: expect only Single, Married, n/a
-SELECT DISTINCT cst_marital_status FROM silver.crm_cust_info;
-
--- Row count: expect 18,484
-SELECT COUNT(*) FROM silver.crm_cust_info;
 
 
 
