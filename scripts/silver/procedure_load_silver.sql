@@ -242,6 +242,10 @@ end $$
 
 delimiter ;
 
+/*
+--> to run this:
 call silver.load_silver();
 
+--> to check
 select * from silver.load_log order by log_id desc limit 6;
+*/
