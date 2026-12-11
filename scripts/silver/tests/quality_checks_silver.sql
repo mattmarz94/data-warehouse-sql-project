@@ -1,3 +1,6 @@
+/************************************************
+	    Data Standardization and Consistency
+*************************************************/
 -- quick check to make sure silver was loaded correctly
 -- row count
 select count(*) from silver.crm_prd_info;
@@ -53,9 +56,13 @@ select count(*)
 from silver.erp_cust_az12
 where bdate > curdate();
    
-   
-   
-   
+-- quality check for the erp_loc_a101 table
+select distinct cntry
+from silver.erp_loc_a101
+order by cntry;
+-- final check of the table ids cntry and metadata info
+select * 
+from silver.erp_loc_a101
    
    
    

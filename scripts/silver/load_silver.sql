@@ -95,3 +95,31 @@ select
         else 'n/a'
     end as gen
 from bronze.erp_cust_az12;
+
+-- Inserting data the erp_loc_a101 into the silver database
+truncate silver.erp_loc_a101;
+
+insert into silver.erp_loc_a101 (cid, cntry)
+select
+	replace(cid, '-', '') as cid,
+    case
+		when upper(trim(cntry)) in ('US', 'USA') then 'United States'
+        when upper(trim(cntry)) = 'DE' then 'Germany'
+        when trim(cntry) = '' or cntry is null then 'n/a'
+        else trim(cntry)
+	end as cntry
+from bronze.erp_loc_a101;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
